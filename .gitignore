@@ -26,8 +26,11 @@ secrets/prod.env
 .github/agents/*
 token.txt
 build_admin_service.md
+
 # Local tooling, not part of the repo
 cloud-sql-proxy
 cloudsql_onetime.sh
+gcloud_proxy.sh
 scripts/stream-events.sh
 scripts/stream-frontend.sh
+get_connection.sh
