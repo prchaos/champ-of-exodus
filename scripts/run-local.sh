@@ -1,4 +1,8 @@
 #!/usr/bin/env bash
+#
+# Starts the full local stack: Postgres, the champ-of-exodus frontend and the
+# events-admin service. Both apps use the same local database, so events
+# created in events-admin show up on the frontend homepage straight away.
 
 set -euo pipefail
 
@@ -10,11 +14,22 @@ cd "${REPO_ROOT}"
 echo "Starting Postgres..."
 docker compose up -d db
 
-echo "Building frontend image..."
-docker compose build frontend
+echo "Building frontend and events-admin images..."
+docker compose build frontend events-admin
 
-echo "Applying database migrations..."
+echo "Applying frontend database migrations..."
 docker compose run --rm frontend npx prisma migrate deploy
 
-echo "Starting frontend for local testing on http://localhost:3000 ..."
-docker compose up frontend
+echo "Applying events-admin database migrations..."
+docker compose run --rm events-admin sh scripts/migrate.sh
+
+admin_count="$(docker compose exec -T db psql -U "${POSTGRES_USER:-postgres}" -d events_admin -Atc 'SELECT count(*) FROM "AdminUser";' 2>/dev/null || echo 0)"
+if [[ "${admin_count}" == "0" ]]; then
+  echo
+  echo "No events-admin account exists yet. In another terminal, run:"
+  echo "  make events-admin-seed-admin"
+  echo
+fi
+
+echo "Starting frontend on http://localhost:3000 and events-admin on http://localhost:3001 ..."
+docker compose up frontend events-admin
